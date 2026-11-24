@@ -609,27 +609,10 @@ def "dotfiles enforce" [full_name: string, email: string] {
   print 'done'
 }
 
-# Remove user.name and user.email from git config text.
+# enforce adds the git user identity in a [user] section at the end.
+# Keep only the content that comes before it.
 def "dotfiles strip-git-identity" [content: string] {
-  mut in_user = false
-  mut kept = []
-  for line in ($content | lines) {
-    if ($line =~ '^\s*\[') {
-      $in_user = ($line =~ '(?i)^\s*\[\s*user\s*\]\s*([#;].*)?$')
-    }
-    let is_identity = (
-      $in_user and ($line =~ '(?i)^\s*(name|email)\s*=')
-    )
-    if not $is_identity {
-      $kept = ($kept | append $line)
-    }
-  }
-  let joined = ($kept | str join (char nl))
-  if ($content | str ends-with (char nl)) {
-    $joined + (char nl)
-  } else {
-    $joined
-  }
+  $content | split row '[user]' | first
 }
 
 # Copy the filesystem files into the repository.
