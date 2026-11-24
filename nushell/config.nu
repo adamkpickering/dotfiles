@@ -609,6 +609,46 @@ def "dotfiles enforce" [full_name: string, email: string] {
   print 'done'
 }
 
+# Remove user.name and user.email from git config text.
+def "dotfiles strip-git-identity" [content: string] {
+  mut in_user = false
+  mut kept = []
+  for line in ($content | lines) {
+    if ($line =~ '^\s*\[') {
+      $in_user = ($line =~ '(?i)^\s*\[\s*user\s*\]\s*([#;].*)?$')
+    }
+    let is_identity = (
+      $in_user and ($line =~ '(?i)^\s*(name|email)\s*=')
+    )
+    if not $is_identity {
+      $kept = ($kept | append $line)
+    }
+  }
+  let joined = ($kept | str join (char nl))
+  if ($content | str ends-with (char nl)) {
+    $joined + (char nl)
+  } else {
+    $joined
+  }
+}
+
+# Copy the filesystem files into the repository.
+def "dotfiles adopt" [] {
+  let plan = (dotfiles mappings)
+
+  for mapping in $plan {
+    print -n $"Adopting ($mapping.name)... "
+    mkdir ($mapping.src | path dirname)
+    if $mapping.name == 'git' {
+      let content = (dotfiles strip-git-identity (open --raw $mapping.dest))
+      $content | save --force $mapping.src
+    } else {
+      cp $mapping.dest $mapping.src
+    }
+    print 'done'
+  }
+}
+
 # Print a diff for one mapping, or a missing note.
 def "dotfiles compare" [mapping: record] {
   # Print nothing when the file matches.
