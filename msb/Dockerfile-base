@@ -1,0 +1,26 @@
+FROM debian:trixie-slim
+
+# Install basic programs
+RUN apt-get update && apt-get install -y curl git bash jq
+
+# Install GitHub CLI from the official repository
+RUN mkdir -p -m 755 /etc/apt/keyrings \
+    && out=$(mktemp) \
+    && curl -fsSL -o "$out" https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    && cat "$out" | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+    && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && mkdir -p -m 755 /etc/apt/sources.list.d \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && apt-get update \
+    && apt-get install -y gh
+
+SHELL ["/usr/bin/bash", "-c"]
+
+# Install nodejs
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
+RUN source "$HOME/.nvm/nvm.sh" && nvm install 24
+
+# Install pi
+RUN source "$HOME/.nvm/nvm.sh" && npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+ENTRYPOINT ["/usr/bin/bash"]

@@ -675,12 +675,14 @@ let msbPiImageName = 'adamkpickering/msb-pi'
 # Builds OCI images for msb and loads them into msb.
 def "dotfiles build-msb" [] {
   let msbDir = dotfiles paths | get repo | path join 'msb'
+  let baseDockerfile = ($msbDir | path join 'Dockerfile-base')
+  let csharpDockerfile = ($msbDir | path join 'Dockerfile-csharp')
 
-  docker build --no-cache --tag $"($msbPiImageName):base" $msbDir
+  docker build --no-cache --file $baseDockerfile --tag $"($msbPiImageName):base" $msbDir
+  docker build --no-cache --file $csharpDockerfile --tag $"($msbPiImageName):csharp" $msbDir
+
   docker save $"($msbPiImageName):base" | msb load
-
-  # can add things on top
-  # docker build...
+  docker save $"($msbPiImageName):csharp" | msb load
 }
 
 def "msb-pi" [tag: string = 'base'] {
