@@ -677,12 +677,15 @@ def "dotfiles build-msb" [] {
   let msbDir = dotfiles paths | get repo | path join 'msb'
   let baseDockerfile = ($msbDir | path join 'Dockerfile-base')
   let csharpDockerfile = ($msbDir | path join 'Dockerfile-csharp')
+  let nuDockerfile = ($msbDir | path join 'Dockerfile-nu')
 
   docker build --no-cache --file $baseDockerfile --tag $"($msbPiImageName):base" $msbDir
   docker build --no-cache --file $csharpDockerfile --tag $"($msbPiImageName):csharp" $msbDir
+  docker build --no-cache --file $nuDockerfile --tag $"($msbPiImageName):nu" $msbDir
 
   docker save $"($msbPiImageName):base" | msb load
   docker save $"($msbPiImageName):csharp" | msb load
+  docker save $"($msbPiImageName):nu" | msb load
 }
 
 def "msb-pi" [tag: string = 'base'] {
