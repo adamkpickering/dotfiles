@@ -641,10 +641,16 @@ def "dotfiles compare" [mapping: record] {
     print ''
     return
   }
+  # The git config on disk has a [user] section that enforce adds.
+  let disk = if $mapping.name == 'git' {
+    dotfiles strip-git-identity (open --raw $mapping.dest)
+  } else {
+    open --raw $mapping.dest
+  }
   # complete is used because a diff with changes exits with 1, which would
   # otherwise stop the rest of the script.
   let result = (
-    ^diff -u --color=always --label $"repo: ($mapping.src)" --label $"disk: ($mapping.dest)" $mapping.src $mapping.dest | complete
+    $disk | ^diff -u --color=always --label $"repo: ($mapping.src)" --label $"disk: ($mapping.dest)" $mapping.src - | complete
   )
   if $result.exit_code == 0 {
     return
