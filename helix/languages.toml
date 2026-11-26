@@ -5,3 +5,4 @@ args = ["--stdio", "--autoLoadProjects"]
 [[language]]
 name = "c-sharp"
 language-servers = ["roslyn"]
+indent = { tab-width = 4, unit = "    " }
