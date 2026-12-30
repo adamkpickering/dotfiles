@@ -1,6 +1,6 @@
 {
   "defaultProvider": "openrouter",
-  "defaultModel": "deepseek/deepseek-v4.1-flash-1017",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
   "hideThinkingBlock": true,
-  "lastChangelogVersion": "1.6.0"
+  "lastChangelogVersion": "1.12.0"
 }
