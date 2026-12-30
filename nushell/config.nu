@@ -513,6 +513,7 @@ def "dotfiles paths" [] {
     nushell: ('~/.config/nushell' | path expand)
     helix: ('~/.config/helix' | path expand)
     pi: ('~/.pi/agent' | path expand)
+    agents: ('~/.agents' | path expand)
   }
 
   let windows_paths = {
@@ -522,6 +523,7 @@ def "dotfiles paths" [] {
     nushell: ('~/AppData/Roaming/nushell' | path expand)
     helix: ('~/AppData/Roaming/helix' | path expand)
     pi: ('~/.pi/agent' | path expand)
+    agents: ('~/.agents' | path expand)
   }
 
   let darwin_paths = {
@@ -531,6 +533,7 @@ def "dotfiles paths" [] {
     nushell: ('~/Library/Application Support/nushell' | path expand)
     helix: ('~/.config/helix' | path expand)
     pi: ('~/.pi/agent' | path expand)
+    agents: ('~/.agents' | path expand)
   }
 
   let host = (sys host | get name)
@@ -591,12 +594,43 @@ def "dotfiles mappings" [] {
   ]
 }
 
+# Every skill file in the repository and on disk.
+# Skills are directories, so the files are mapped one by one.
+def "dotfiles skill mappings" [] {
+  let repoSkills = (dotfiles paths | get repo | path join 'agents/skills')
+  let diskSkills = (dotfiles paths | get agents | path join 'skills')
+
+  let repoFiles = if ($repoSkills | path exists) {
+    glob ($repoSkills | path join '**/*') |
+      where {|path| ($path | path type) == 'file' } |
+      each {|path| $path | path relative-to $repoSkills }
+  } else { [] }
+
+  let diskFiles = if ($diskSkills | path exists) {
+    glob ($diskSkills | path join '**/*') |
+      where {|path| ($path | path type) == 'file' } |
+      each {|path| $path | path relative-to $diskSkills }
+  } else { [] }
+
+  ($repoFiles | append $diskFiles | uniq) | each {|rel|
+    {
+      name: $'skill ($rel)'
+      src: ([$repoSkills, $rel] | path join)
+      dest: ([$diskSkills, $rel] | path join)
+    }
+  }
+}
+
 # Copy the repository files onto the filesystem.
 def "dotfiles enforce" [full_name: string, email: string] {
-  let plan = (dotfiles mappings)
+  let plan = ((dotfiles mappings) | append (dotfiles skill mappings))
 
   for mapping in $plan {
     print -n $"Configuring ($mapping.name)... "
+    if not ($mapping.src | path exists) {
+      print 'skipped, missing in repo'
+      continue
+    }
     # mkdir creates the parent directories, for example the themes directory
     mkdir ($mapping.dest | path dirname)
     cp $mapping.src $mapping.dest
@@ -617,10 +651,14 @@ def "dotfiles strip-git-identity" [content: string] {
 
 # Copy the filesystem files into the repository.
 def "dotfiles adopt" [] {
-  let plan = (dotfiles mappings)
+  let plan = ((dotfiles mappings) | append (dotfiles skill mappings))
 
   for mapping in $plan {
     print -n $"Adopting ($mapping.name)... "
+    if not ($mapping.dest | path exists) {
+      print 'skipped, missing on disk'
+      continue
+    }
     mkdir ($mapping.src | path dirname)
     if $mapping.name == 'git' {
       let content = (dotfiles strip-git-identity (open --raw $mapping.dest))
@@ -635,6 +673,12 @@ def "dotfiles adopt" [] {
 # Print a diff for one mapping, or a missing note.
 def "dotfiles compare" [mapping: record] {
   # Print nothing when the file matches.
+  if not ($mapping.src | path exists) {
+    print $"=== ($mapping.name)"
+    print $"repo path missing: ($mapping.src)"
+    print ''
+    return
+  }
   if not ($mapping.dest | path exists) {
     print $"=== ($mapping.name)"
     print $"disk path missing: ($mapping.dest)"
@@ -665,7 +709,7 @@ def "dotfiles compare" [mapping: record] {
 
 # Print colored diffs for files that differ.
 def "dotfiles check" [] {
-  for mapping in (dotfiles mappings) {
+  for mapping in ((dotfiles mappings) | append (dotfiles skill mappings)) {
     dotfiles compare $mapping
   }
 }
