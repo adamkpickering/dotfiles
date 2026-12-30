@@ -10,6 +10,7 @@ completion-replace = true
 gutters = ["diagnostics", "diff", "line-numbers", "spacer"]
 # yank to and paste from system clipboard
 default-yank-register = "+"
+auto-pairs = false
 
 [editor.lsp]
 display-messages = true
